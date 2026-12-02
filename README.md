@@ -24,16 +24,3 @@ A MERN-stack REST API and React client for regional crop prices, harvest listing
    ```
 
 The API listens on port `5000`; its health check is at `/api/v1/health`, and API documentation will be served at `/api-docs`.
-
-## Harvest listings API
-
-`GET /api/v1/listings` returns harvest listings. Filter by crop, district, or both:
-
-```text
-GET /api/v1/listings?crop=Rice&district=Colombo
-```
-
-Filters match the complete crop and district values. Successful responses use
-`{ "success": true, "data": [...] }`. Each listing contains `farmerName`, `crop`,
-`district`, `quantity`, `unit`, `pricePerKg`, `harvestDate`, and `status` (`Available`
-or `Sold`); MongoDB also maintains `createdAt` and `updatedAt`.
