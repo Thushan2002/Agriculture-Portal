@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api, getErrorMessage } from './api/client.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { API_DOCS_URL, api, getErrorMessage } from './api/client.js';
 import AdvisoryPage from './pages/AdvisoryPage.jsx';
 import ListingsPage from './pages/ListingsPage.jsx';
 import ManagePage from './pages/ManagePage.jsx';
@@ -34,9 +34,9 @@ function App() {
       const [cropData, priceData, listingData] = await Promise.all([
         api.getCrops(), api.getPrices(), api.getListings()
       ]);
-      setCrops(cropData);
-      setPrices(priceData);
-      setListings(listingData);
+      setCrops(cropData ?? []);
+      setPrices(priceData ?? []);
+      setListings(listingData ?? []);
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {
@@ -48,7 +48,18 @@ function App() {
   useEffect(() => { refresh(); }, [refresh]);
 
   // Derive sorted unique districts from loaded prices and listings for filters.
-  const districts = [...new Set([...prices, ...listings].map((item) => item.district).filter(Boolean))].sort();
+  const districts = useMemo(
+    () => [...new Set([...prices, ...listings].map((item) => item.district).filter(Boolean))].sort(),
+    [prices, listings]
+  );
+
+  const formattedDate = useMemo(
+    () => new Date().toLocaleDateString('en-LK', {
+      weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+    }),
+    []
+  );
+
   const activeLabel = navigation.find((item) => item.id === activePage)?.label || 'Overview';
 
   // Render the active page component with shared state and refresh callback.
@@ -66,14 +77,25 @@ function App() {
     <div className="app-shell">
       {/* Persistent left sidebar with branding, workspace navigation, and API status */}
       <aside className="sidebar">
-        <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setActivePage('overview'); }}>
+        <a
+          className="brand"
+          href="#overview"
+          aria-label="Harvest Portal Overview"
+          onClick={(event) => { event.preventDefault(); setActivePage('overview'); }}
+        >
           <span className="brand-mark">🌿</span>
           <span><b>Harvest</b><small>MARKET & ADVISORY</small></span>
         </a>
         <div className="nav-caption">WORKSPACE</div>
         <nav aria-label="Main navigation">
           {navigation.map((item) => (
-            <button key={item.id} className={`nav-item ${activePage === item.id ? 'active' : ''}`} onClick={() => setActivePage(item.id)}>
+            <button
+              key={item.id}
+              type="button"
+              className={`nav-item ${activePage === item.id ? 'active' : ''}`}
+              aria-current={activePage === item.id ? 'page' : undefined}
+              onClick={() => setActivePage(item.id)}
+            >
               <span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.label}
               {item.id === 'listings' && listings.length > 0 && <span className="nav-count">{listings.length}</span>}
             </button>
@@ -89,11 +111,20 @@ function App() {
       <main className="main-area">
         <header className="topbar">
           <div className="breadcrumbs"><span>Portal</span><b>/</b><strong>{activeLabel}</strong></div>
-          <div className="topbar-right"><span className="date-label">{new Date().toLocaleDateString('en-LK', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span><span className="avatar">F</span></div>
+          <div className="topbar-right"><span className="date-label">{formattedDate}</span><span className="avatar">F</span></div>
         </header>
-        {error && <div className="connection-banner" role="alert"><span>Could not reach the API: {error}</span><button onClick={refresh}>Retry</button></div>}
+        {error && (
+          <div className="connection-banner" role="alert">
+            <span>Could not reach the API: {error}</span>
+            <button type="button" onClick={refresh}>Retry</button>
+          </div>
+        )}
         {loading ? <div className="loading-state"><span className="loader" />Loading portal data…</div> : renderPage()}
-        <footer className="app-footer"><span>Harvest Portal</span><span>Built for Sri Lankan farming communities</span><a href="http://localhost:5000/api-docs" target="_blank" rel="noreferrer">API documentation ↗</a></footer>
+        <footer className="app-footer">
+          <span>Harvest Portal</span>
+          <span>Built for Sri Lankan farming communities</span>
+          <a href={API_DOCS_URL} target="_blank" rel="noreferrer">API documentation ↗</a>
+        </footer>
       </main>
     </div>
   );
