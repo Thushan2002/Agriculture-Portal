@@ -6,6 +6,7 @@ import ManagePage from './pages/ManagePage.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
 import PricesPage from './pages/PricesPage.jsx';
 
+// Sidebar navigation items mapped to page view identifiers.
 const navigation = [
   { id: 'overview', label: 'Overview', icon: '⌂' },
   { id: 'prices', label: 'Market prices', icon: '↗' },
@@ -14,6 +15,10 @@ const navigation = [
   { id: 'manage', label: 'Manage data', icon: '⚙' }
 ];
 
+/**
+ * Root application shell managing shared portal state, API synchronization,
+ * and client-side page navigation.
+ */
 function App() {
   const [activePage, setActivePage] = useState('overview');
   const [crops, setCrops] = useState([]);
@@ -22,6 +27,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Fetch crops, market prices, and harvest listings in parallel.
   const refresh = useCallback(async () => {
     setError('');
     try {
@@ -38,11 +44,14 @@ function App() {
     }
   }, []);
 
+  // Load initial portal data on mount.
   useEffect(() => { refresh(); }, [refresh]);
 
+  // Derive sorted unique districts from loaded prices and listings for filters.
   const districts = [...new Set([...prices, ...listings].map((item) => item.district).filter(Boolean))].sort();
   const activeLabel = navigation.find((item) => item.id === activePage)?.label || 'Overview';
 
+  // Render the active page component with shared state and refresh callback.
   function renderPage() {
     switch (activePage) {
       case 'prices': return <PricesPage prices={prices} districts={districts} />;
@@ -55,6 +64,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      {/* Persistent left sidebar with branding, workspace navigation, and API status */}
       <aside className="sidebar">
         <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setActivePage('overview'); }}>
           <span className="brand-mark">🌿</span>
@@ -74,6 +84,8 @@ function App() {
           <small className="api-status"><i className={error ? 'offline' : loading ? 'connecting' : ''} />{error ? 'API disconnected' : loading ? 'Connecting to API' : 'API connected'}</small>
         </div>
       </aside>
+
+      {/* Main content area with topbar breadcrumbs, error banner, active page, and footer */}
       <main className="main-area">
         <header className="topbar">
           <div className="breadcrumbs"><span>Portal</span><b>/</b><strong>{activeLabel}</strong></div>
