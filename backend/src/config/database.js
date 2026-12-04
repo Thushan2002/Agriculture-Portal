@@ -9,4 +9,4 @@ export async function connectDatabase() {
 
   await mongoose.connect(MONGODB_URI);
   console.log('Connected to MongoDB');
-}
+} 
